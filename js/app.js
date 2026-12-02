@@ -2,15 +2,16 @@ import { energyNeeded, totalPricePerKwh, windowCost, findOptimalWindow, nextBerl
 import { loadPrices, demoPrices, startOfBerlinDay } from './prices.js';
 
 const TZ = 'Europe/Berlin';
-const STORAGE_KEY = 'solartanken.inputs.v1';
+const STORAGE_KEY = 'solartanken.inputs.v2';
 const PRICE_CACHE_KEY = 'solartanken.prices.v1';
 const HINT_KEY = 'solartanken.installHint.closed';
-const DEFAULTS = { socStart: 30, socTarget: 90, power: 11, capacity: 60, basePrice: 20, loss: 10, deadline: '', vat: true, showTotal: false };
+const DEFAULTS = { socStart: 30, socTarget: 90, power: 11, capacity: 69, vehicle: '', basePrice: 20, loss: 10, deadline: '', vat: true, showTotal: false };
 
 const $ = (id) => document.getElementById(id);
 const els = {
   socStart: $('socStart'), socStartRange: $('socStartRange'),
   socTarget: $('socTarget'), socTargetRange: $('socTargetRange'),
+  brand: $('brand'), model: $('model'), vehicleInfo: $('vehicleInfo'), capacityNote: $('capacityNote'),
   power: $('power'), capacity: $('capacity'), basePrice: $('basePrice'), loss: $('loss'),
   deadline: $('deadline'), vat: $('vat'), showTotal: $('showTotal'),
   message: $('message'), resultList: $('resultList'), source: $('source'), reload: $('reload'),
@@ -54,6 +55,7 @@ function readInputs() {
     basePrice: n(els.basePrice, DEFAULTS.basePrice),
     loss: clamp(n(els.loss, DEFAULTS.loss), 0, 50),
     deadline: els.deadline.value,
+    vehicle: selectedCar() ? carKey(selectedCar()) : (cars.length ? '' : pendingVehicle),
     vat: els.vat.checked,
     showTotal: els.showTotal.checked,
   };
@@ -69,6 +71,7 @@ function restoreInputs() {
   els.showTotal.checked = !!v.showTotal;
   els.socStartRange.value = v.socStart;
   els.socTargetRange.value = v.socTarget;
+  pendingVehicle = v.vehicle || '';
 }
 function saveInputs(inp) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(inp)); } catch { /* egal */ }
@@ -79,8 +82,66 @@ function linkRange(range, number) {
   number.addEventListener('input', () => { range.value = number.value; update(); });
 }
 
+// ---------- Fahrzeugauswahl (Open EV Data) ----------
+let cars = [];
+let pendingVehicle = '';
+const carKey = (c) => [c.b, c.m, c.v, c.y, c.kwh].join('|');
+const carLabel = (c) => `${c.m}${c.v ? ' ' + c.v : ''}${c.y ? ' (' + c.y + ')' : ''} – ${num(c.kwh)} kWh`;
+function selectedCar() {
+  const i = els.model.value;
+  return els.brand.value && i !== '' ? cars[Number(i)] : null;
+}
+
+function fillModels(brand) {
+  els.model.replaceChildren(new Option('Modell wählen …', ''));
+  cars.forEach((c, i) => { if (c.b === brand) els.model.append(new Option(carLabel(c), String(i))); });
+  els.model.disabled = !brand;
+}
+
+function applyVehicle() {
+  const car = selectedCar();
+  els.capacity.disabled = !!car;
+  els.capacityNote.hidden = !car;
+  if (car) {
+    els.capacity.value = car.kwh;
+    const wb = readInputs().power;
+    let txt = `Akku ${num(car.kwh)} kWh nutzbar`;
+    if (car.ac) txt += ` · lädt an der Wallbox (AC) mit max. ${num(car.ac)} kW`;
+    if (car.ac && car.ac < wb) txt += ` – gerechnet wird mit ${num(car.ac)} kW statt ${num(wb)} kW.`;
+    els.vehicleInfo.textContent = txt;
+  } else {
+    els.vehicleInfo.textContent = els.brand.value
+      ? 'Modell wählen – bis dahin gilt die eingetragene Akkukapazität.'
+      : 'Marke und Modell wählen oder unten die Akkukapazität eintragen.';
+  }
+}
+
+async function loadCars() {
+  try {
+    const res = await fetch('data/ev-models.json');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    cars = (await res.json()).cars;
+  } catch (e) {
+    console.warn('Fahrzeugdaten:', e);
+    els.vehicleInfo.textContent = 'Fahrzeugliste nicht verfügbar – bitte Akkukapazität eintragen.';
+    els.brand.disabled = true;
+    return;
+  }
+  for (const b of [...new Set(cars.map((c) => c.b))]) els.brand.append(new Option(b, b));
+  // gespeicherte Auswahl wiederherstellen
+  const idx = pendingVehicle ? cars.findIndex((c) => carKey(c) === pendingVehicle) : -1;
+  if (idx >= 0) {
+    els.brand.value = cars[idx].b;
+    fillModels(cars[idx].b);
+    els.model.value = String(idx);
+  }
+  applyVehicle();
+  update();
+}
+
 // ---------- Berechnung ----------
-function compute(inp, now = Date.now()) {
+function compute(inputs, now = Date.now()) {
+  let inp = inputs;
   const out = { messages: [] };
   if (!priceData) return out;
   const slots = priceData.slots.map((s) => ({ ...s, price: totalPricePerKwh(s.market, inp.basePrice / 100, inp.vat) }));
@@ -99,7 +160,10 @@ function compute(inp, now = Date.now()) {
     return out;
   }
   const { battKwh, gridKwh } = energyNeeded({ capacityKwh: inp.capacity, socStart: inp.socStart, socTarget: inp.socTarget, lossPct: inp.loss });
-  const durationMs = Math.round((gridKwh / inp.power) * 3600000);
+  const car = selectedCar();
+  const power = car?.ac ? Math.min(inp.power, car.ac) : inp.power;
+  const durationMs = Math.round((gridKwh / power) * 3600000);
+  inp = { ...inp, power };
   out.battKwh = battKwh; out.gridKwh = gridKwh; out.durationMs = durationMs;
 
   let latest;
@@ -386,7 +450,11 @@ function init() {
   restoreInputs();
   linkRange(els.socStartRange, els.socStart);
   linkRange(els.socTargetRange, els.socTarget);
-  for (const k of ['power', 'capacity', 'basePrice', 'loss', 'deadline']) els[k].addEventListener('input', update);
+  for (const k of ['capacity', 'basePrice', 'loss', 'deadline']) els[k].addEventListener('input', update);
+  els.power.addEventListener('input', () => { applyVehicle(); update(); });
+  els.brand.addEventListener('change', () => { fillModels(els.brand.value); applyVehicle(); update(); });
+  els.model.addEventListener('change', () => { applyVehicle(); update(); });
+  loadCars();
   for (const k of ['vat', 'showTotal']) els[k].addEventListener('change', update);
   els.reload.addEventListener('click', refreshPrices);
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (priceData) render(lastResult); });

@@ -1,9 +1,9 @@
 // Service Worker: hält die App-Dateien offline vor. Preisabrufe (andere Domains)
 // laufen immer direkt übers Netz; die letzten Preise merkt sich die App selbst.
-const CACHE = 'solartanken-v2';
+const CACHE = 'solartanken-v3';
 const ASSETS = [
   './', 'index.html', 'css/style.css', 'js/app.js', 'js/optimizer.js', 'js/prices.js',
-  'vendor/chart.umd.min.js', 'manifest.webmanifest',
+  'vendor/chart.umd.min.js', 'data/ev-models.json', 'manifest.webmanifest',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
