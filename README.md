@@ -17,7 +17,8 @@ Web-App zur Bestimmung der optimalen Zeit der nächsten Stromtanke des eAutos
 | Aktueller Ladezustand | 30 % | Start-SoC |
 | Ziel-Ladezustand | 90 % | Ziel-SoC |
 | Ladeleistung Wallbox | 11 kW | konstante Ladeleistung |
-| Akkukapazität (netto) | 60 kWh | nötig, um aus dem SoC die Energiemenge zu berechnen |
+| Fahrzeug | Manuell | Marke/Modell aus [Open EV Data](https://github.com/KilowattApp/open-ev-data); setzt die nutzbare Akkukapazität und begrenzt die Ladeleistung auf die max. AC-Leistung des Autos |
+| Akkukapazität (netto) | 69 kWh | bei „Manuell“ frei einstellbar; nötig, um aus dem SoC die Energiemenge zu berechnen |
 | Basispreis Tarif | 20 ct/kWh | fixer Anteil, auf den der Börsenpreis addiert wird |
 | Ladeverluste | 10 % | Energie aus dem Netz = Energie in den Akku / (1 − Verluste) |
 | Fertig bis | – | optional: späteste Uhrzeit, zu der die Ladung fertig sein muss |
@@ -32,6 +33,15 @@ Ladedauer = Energie aus dem Netz / Ladeleistung. Gesucht wird das zusammenhänge
 zwischen „jetzt“ und dem Ende der bekannten Preise (bzw. „Fertig bis“) mit den geringsten Gesamtkosten.
 Angebrochene Viertelstunden/Stunden werden anteilig gerechnet. Weil der Preis abschnittsweise konstant ist,
 liegt das Optimum immer dort, wo Start oder Ende auf eine Abschnittsgrenze fällt – diese Kandidaten werden alle geprüft.
+
+## Fahrzeugdaten
+
+`data/ev-models.json` ist ein verkleinerter Auszug aus **Open EV Data** (https://github.com/KilowattApp/open-ev-data),
+lizenziert unter MIT mit Namensnennung (siehe `data/OPEN-EV-DATA-LICENSE`). Aktualisieren mit:
+
+```bash
+python3 scripts/build-ev-data.py
+```
 
 ## Entwicklung
 

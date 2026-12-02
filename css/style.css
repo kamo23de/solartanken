@@ -104,6 +104,14 @@ main {
   border: 1px solid var(--border); border-left: 0; border-radius: 0 8px 8px 0;
   background: var(--bg); color: var(--muted); font-size: .85rem; white-space: nowrap;
 }
+.vehicle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 420px) { .vehicle-row { grid-template-columns: 1fr; } }
+select {
+  font: inherit; color: var(--text); background: var(--card); width: 100%; min-width: 0;
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+}
+select:disabled, input:disabled { opacity: .6; }
+.foot a { color: inherit; }
 input[type=number], input[type=time] {
   font: inherit; color: var(--text); background: var(--card);
   border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
@@ -173,7 +181,15 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 
 /* Größere Touch-Ziele */
 @media (pointer: coarse) {
-  input[type=number], input[type=time] { min-height: 44px; }
+  .vehicle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 420px) { .vehicle-row { grid-template-columns: 1fr; } }
+select {
+  font: inherit; color: var(--text); background: var(--card); width: 100%; min-width: 0;
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+}
+select:disabled, input:disabled { opacity: .6; }
+.foot a { color: inherit; }
+input[type=number], input[type=time] { min-height: 44px; }
   .btn { min-height: 40px; }
   input[type=range] { height: 32px; }
 }

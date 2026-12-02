@@ -51,6 +51,18 @@
             <div class="unit-input"><input type="number" id="socTarget" min="0" max="100" step="1" inputmode="numeric"><span>%</span></div>
           </div>
         </div>
+        <div class="field">
+          <label for="brand">Fahrzeug</label>
+          <div class="vehicle-row">
+            <select id="brand" aria-label="Marke">
+              <option value="">Manuell – Akkukapazität selbst eingeben</option>
+            </select>
+            <select id="model" aria-label="Modell" disabled>
+              <option value="">Modell wählen …</option>
+            </select>
+          </div>
+          <small id="vehicleInfo">Marke und Modell wählen oder unten die Akkukapazität eintragen.</small>
+        </div>
         <div class="grid2">
           <div class="field">
             <label for="power">Ladeleistung Wallbox</label>
@@ -59,6 +71,7 @@
           <div class="field">
             <label for="capacity">Akkukapazität (netto)</label>
             <div class="unit-input"><input type="number" id="capacity" min="5" max="250" step="0.1" inputmode="decimal"><span>kWh</span></div>
+            <small id="capacityNote" hidden>Aus den Fahrzeugdaten. Zum Ändern „Manuell“ wählen.</small>
           </div>
           <div class="field">
             <label for="basePrice">Basispreis Tarif</label>
@@ -115,6 +128,7 @@
 
   <footer class="foot">
     <p>Day-Ahead-Preise der Gebotszone DE-LU. Die Preise für morgen werden in der Regel ab ca. 13 Uhr veröffentlicht.
+      Fahrzeugdaten: <a href="https://github.com/KilowattApp/open-ev-data" target="_blank" rel="noopener">Open EV Data</a> (MIT-Lizenz).
       Alle Angaben ohne Gewähr. Eingaben werden nur lokal im Browser gespeichert.</p>
   </footer>
 
