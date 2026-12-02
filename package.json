@@ -1,0 +1,9 @@
+{
+  "name": "solartanken",
+  "private": true,
+  "type": "module",
+  "description": "Web-App: günstigster Ladezeitpunkt fürs E-Auto nach EPEX-Spot-Börsenpreis",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solartanken – günstig laden</title>
+  <meta name="description" content="Findet anhand der EPEX-Spot-Börsenstrompreise das günstigste Zeitfenster zum Laden des Elektroautos.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>⚡ Solartanken</h1>
+    <p class="sub">Günstigster Ladezeitpunkt nach Börsenstrompreis (EPEX Spot, Day-Ahead DE-LU)</p>
+  </header>
+
+  <main>
+    <section class="card inputs" aria-labelledby="h-inputs">
+      <h2 id="h-inputs">Eingaben</h2>
+      <form id="form" autocomplete="off">
+        <div class="field">
+          <label for="socStart">Aktueller Ladezustand</label>
+          <div class="range-row">
+            <input type="range" id="socStartRange" min="0" max="100" step="1" aria-label="Aktueller Ladezustand (Regler)">
+            <div class="unit-input"><input type="number" id="socStart" min="0" max="100" step="1" inputmode="numeric"><span>%</span></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="socTarget">Ziel-Ladezustand</label>
+          <div class="range-row">
+            <input type="range" id="socTargetRange" min="0" max="100" step="1" aria-label="Ziel-Ladezustand (Regler)">
+            <div class="unit-input"><input type="number" id="socTarget" min="0" max="100" step="1" inputmode="numeric"><span>%</span></div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="power">Ladeleistung Wallbox</label>
+            <div class="unit-input"><input type="number" id="power" min="1" max="350" step="0.1" inputmode="decimal"><span>kW</span></div>
+          </div>
+          <div class="field">
+            <label for="capacity">Akkukapazität (netto)</label>
+            <div class="unit-input"><input type="number" id="capacity" min="5" max="250" step="0.1" inputmode="decimal"><span>kWh</span></div>
+          </div>
+          <div class="field">
+            <label for="basePrice">Basispreis Tarif</label>
+            <div class="unit-input"><input type="number" id="basePrice" min="0" max="200" step="0.01" inputmode="decimal"><span>ct/kWh</span></div>
+            <small>Fixer Anteil, auf den der Börsenpreis addiert wird.</small>
+          </div>
+          <div class="field">
+            <label for="loss">Ladeverluste</label>
+            <div class="unit-input"><input type="number" id="loss" min="0" max="50" step="1" inputmode="numeric"><span>%</span></div>
+          </div>
+          <div class="field">
+            <label for="deadline">Fertig bis <span class="opt">(optional)</span></label>
+            <input type="time" id="deadline">
+            <small>Ladung muss bis zu dieser Uhrzeit abgeschlossen sein.</small>
+          </div>
+          <div class="field check">
+            <label><input type="checkbox" id="vat"> 19 % MwSt. auf den Börsenpreis aufschlagen</label>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="card result" aria-labelledby="h-result" aria-live="polite">
+      <h2 id="h-result">Empfehlung</h2>
+      <div id="message" class="message" hidden></div>
+      <dl id="resultList" class="kpis" hidden>
+        <div class="kpi main"><dt>Ladestart</dt><dd id="rStart">–</dd></div>
+        <div class="kpi main"><dt>Ladedauer</dt><dd id="rDuration">–</dd></div>
+        <div class="kpi main"><dt>Kosten der Ladung</dt><dd id="rCost">–</dd></div>
+        <div class="kpi"><dt>Ladeende</dt><dd id="rEnd">–</dd></div>
+        <div class="kpi"><dt>Energie aus dem Netz</dt><dd id="rEnergy">–</dd></div>
+        <div class="kpi"><dt>Ø Preis</dt><dd id="rAvg">–</dd></div>
+        <div class="kpi"><dt>Sofort laden würde kosten</dt><dd id="rNow">–</dd></div>
+      </dl>
+    </section>
+
+    <section class="card chart-card" aria-labelledby="h-chart">
+      <div class="chart-head">
+        <h2 id="h-chart">Börsenstrompreis</h2>
+        <div class="chart-tools">
+          <label class="toggle"><input type="checkbox" id="showTotal"> Endpreis anzeigen</label>
+          <button type="button" id="reload" class="btn">Neu laden</button>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="sw sw-normal"></i>Preis</span>
+        <span><i class="sw sw-best"></i>Günstigstes Ladefenster</span>
+        <span><i class="sw sw-past"></i>Vergangen</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chart" aria-label="Balkendiagramm der Strompreise"></canvas></div>
+      <p id="source" class="source"></p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Day-Ahead-Preise der Gebotszone DE-LU. Die Preise für morgen werden in der Regel ab ca. 13 Uhr veröffentlicht.
+      Alle Angaben ohne Gewähr. Eingaben werden nur lokal im Browser gespeichert.</p>
+  </footer>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
