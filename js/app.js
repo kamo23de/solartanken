@@ -3,6 +3,8 @@ import { loadPrices, demoPrices, startOfBerlinDay } from './prices.js';
 
 const TZ = 'Europe/Berlin';
 const STORAGE_KEY = 'solartanken.inputs.v1';
+const PRICE_CACHE_KEY = 'solartanken.prices.v1';
+const HINT_KEY = 'solartanken.installHint.closed';
 const DEFAULTS = { socStart: 30, socTarget: 90, power: 11, capacity: 60, basePrice: 20, loss: 10, deadline: '', vat: true, showTotal: false };
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +16,7 @@ const els = {
   message: $('message'), resultList: $('resultList'), source: $('source'), reload: $('reload'),
   rStart: $('rStart'), rEnd: $('rEnd'), rDuration: $('rDuration'), rCost: $('rCost'),
   rEnergy: $('rEnergy'), rAvg: $('rAvg'), rNow: $('rNow'),
+  summaryBar: $('summaryBar'), sbStart: $('sbStart'), sbDuration: $('sbDuration'), sbCost: $('sbCost'),
 };
 
 let priceData = null; // { source, slots:[{start,end,market}], demo? }
@@ -138,6 +141,9 @@ function render(res) {
     els.rCost.textContent = eur.format(b.cost);
     els.rEnergy.textContent = `${num(res.gridKwh)} kWh`;
     els.rAvg.textContent = `${num((b.cost / res.gridKwh) * 100)} ct/kWh`;
+    els.sbStart.textContent = `${dayLabel(b.start) === 'heute' ? '' : dayLabel(b.start) + ' '}${fmtTime.format(b.start)}`;
+    els.sbDuration.textContent = fmtDuration(res.durationMs);
+    els.sbCost.textContent = eur.format(b.cost);
     if (res.nowCost != null) {
       const save = res.nowCost - b.cost;
       els.rNow.innerHTML = '';
@@ -152,6 +158,7 @@ function render(res) {
   } else {
     els.resultList.hidden = true;
   }
+  els.summaryBar.hidden = !res.best;
   drawChart(res);
 }
 
@@ -293,12 +300,20 @@ async function refreshPrices() {
   els.reload.disabled = true;
   try {
     priceData = await loadPrices();
+    try { localStorage.setItem(PRICE_CACHE_KEY, JSON.stringify(priceData)); } catch { /* egal */ }
     els.source.textContent = `Quelle: ${priceData.source} · Stand ${fmtTime.format(Date.now())} Uhr · Preise bis ${fmtWhen(priceData.slots[priceData.slots.length - 1].end)}`;
     update();
   } catch (e) {
     console.error(e);
     els.source.textContent = '';
     if (!priceData || priceData.demo) {
+      const cached = cachedPrices();
+      if (cached) {
+        priceData = cached;
+        update();
+        els.source.textContent = `Offline – zuletzt geladene Preise (${priceData.source}) bis ${fmtWhen(priceData.slots[priceData.slots.length - 1].end)}`;
+        return;
+      }
       els.resultList.hidden = true;
       els.message.hidden = false;
       els.message.className = 'message error';
@@ -321,7 +336,53 @@ async function refreshPrices() {
   }
 }
 
+function cachedPrices() {
+  try {
+    const c = JSON.parse(localStorage.getItem(PRICE_CACHE_KEY) || 'null');
+    if (c?.slots?.length && c.slots[c.slots.length - 1].end > Date.now() + 15 * 60000) return c;
+  } catch { /* egal */ }
+  return null;
+}
+
+// ---------- iPhone/iPad: App-Verhalten ----------
+function setupAppShell() {
+  // Offline-Fähigkeit und Installierbarkeit
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service Worker:', e));
+  }
+
+  // Installationshinweis nur in Safari auf iPhone/iPad, wenn nicht schon als App geöffnet
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  let closed = false;
+  try { closed = localStorage.getItem(HINT_KEY) === '1'; } catch { /* egal */ }
+  if (isIOS && !standalone && !closed) {
+    $('installHint').hidden = false;
+    $('installClose').addEventListener('click', () => {
+      $('installHint').hidden = true;
+      try { localStorage.setItem(HINT_KEY, '1'); } catch { /* egal */ }
+    });
+  }
+
+  // Kompakte Leiste einblenden, wenn die Empfehlung aus dem Bild scrollt
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      els.summaryBar.classList.toggle('show', !entry.isIntersecting && entry.boundingClientRect.top < 0);
+    }).observe(els.resultList);
+  }
+
+  // Beim Zurückkehren in die App (iOS friert Hintergrund-Tabs ein) sofort aktualisieren
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (Date.now() - hiddenAt > 10 * 60 * 1000) refreshPrices();
+    else if (priceData) update();
+  });
+}
+
 function init() {
+  setupAppShell();
   restoreInputs();
   linkRange(els.socStartRange, els.socStart);
   linkRange(els.socTargetRange, els.socTarget);

@@ -2,17 +2,36 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e7c4a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Solartanken">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <title>Solartanken – günstig laden</title>
   <meta name="description" content="Findet anhand der EPEX-Spot-Börsenstrompreise das günstigste Zeitfenster zum Laden des Elektroautos.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <div id="summaryBar" class="summary-bar" hidden aria-hidden="true">
+    <span><b id="sbStart">–</b><small>Start</small></span>
+    <span><b id="sbDuration">–</b><small>Dauer</small></span>
+    <span><b id="sbCost">–</b><small>Kosten</small></span>
+  </div>
+
   <header class="top">
     <h1>⚡ Solartanken</h1>
     <p class="sub">Günstigster Ladezeitpunkt nach Börsenstrompreis (EPEX Spot, Day-Ahead DE-LU)</p>
   </header>
+
+  <div id="installHint" class="install-hint" hidden>
+    <span>Als App installieren: in Safari auf <b>Teilen</b> <svg class="share-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> tippen und <b>„Zum Home-Bildschirm“</b> wählen.</span>
+    <button type="button" id="installClose" class="icon-btn" aria-label="Hinweis schließen">✕</button>
+  </div>
 
   <main>
     <section class="card inputs" aria-labelledby="h-inputs">

@@ -42,5 +42,7 @@ python3 -m http.server 8000   # dann http://localhost:8000 öffnen
 npm test                      # Unit-Tests der Rechenlogik (Node ≥ 20)
 ```
 
+**Als App auf iPhone/iPad:** Seite in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Die App startet dann im Vollbild mit eigenem Icon, funktioniert offline mit den zuletzt geladenen Preisen und passt das Layout an iPhone (Empfehlung oben, Kurzinfo-Leiste beim Scrollen) und iPad (zweispaltig) an.
+
 Deployment: Der Workflow `.github/workflows/pages.yml` veröffentlicht `main` automatisch auf GitHub Pages
 (Einstellung *Settings → Pages → Source: GitHub Actions*).
